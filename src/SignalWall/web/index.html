@@ -191,6 +191,42 @@
       70% { transform: translate(-2px, 1px) skewX(-0.2deg); }
       100% { opacity: 1; transform: translate(0, 0) skewX(0deg); filter: blur(0); }
     }
+
+    .quote-nudge {
+      position: fixed;
+      right: clamp(18px, 2.4vw, 34px);
+      bottom: clamp(18px, 2.4vw, 34px);
+      z-index: 4;
+      display: inline-flex;
+      gap: 7px;
+      opacity: 0.28;
+      transition: opacity 180ms ease, transform 180ms ease;
+      pointer-events: auto;
+    }
+
+    .quote-nudge:hover,
+    .quote-nudge:focus-within {
+      opacity: 0.86;
+      transform: translateY(-1px);
+    }
+
+    .quote-nudge button {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border: 1px solid color-mix(in srgb, var(--accent-1) 36%, transparent);
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--bg-mid) 80%, transparent);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+      color: var(--quote-1);
+      font: 800 19px/1 Inter, ui-sans-serif, system-ui, sans-serif;
+      cursor: pointer;
+    }
+
+    .quote-nudge button:active {
+      transform: scale(0.94);
+    }
   </style>
 </head>
 <body>
@@ -203,6 +239,10 @@
       <div class="progress" id="progress"><span id="progressBar"></span></div>
     </section>
   </main>
+  <div class="quote-nudge" aria-label="Prototype quote controls">
+    <button id="prevQuoteBtn" type="button" title="Previous line" aria-label="Previous line">&#8249;</button>
+    <button id="nextQuoteBtn" type="button" title="Next line" aria-label="Next line">&#8250;</button>
+  </div>
 
   <script src="quote-signal-config.js"></script>
   <script>
@@ -212,6 +252,7 @@
       screenSlot: clamp(Number(query.get("screenSlot")) || 3, 1, 3),
       lastKey: "",
       sequenceStartedAt: Date.now(),
+      manualQuoteOffset: 0,
       particles: [],
       palette: [[240, 179, 90], [95, 196, 184], [216, 108, 119]]
     };
@@ -222,6 +263,8 @@
     const quoteAuthor = document.getElementById("quoteAuthor");
     const progress = document.getElementById("progress");
     const progressBar = document.getElementById("progressBar");
+    const prevQuoteBtn = document.getElementById("prevQuoteBtn");
+    const nextQuoteBtn = document.getElementById("nextQuoteBtn");
     const canvas = document.getElementById("field");
     const ctx = canvas.getContext("2d");
     const transitionEffects = ["none", "fade", "slide", "rise", "scale", "glitch", "random"];
@@ -312,9 +355,10 @@
       const elapsed = frozen ? 0 : Date.now() - state.sequenceStartedAt;
       const cycle = frozen ? 0 : Math.floor(elapsed / duration);
       const offset = config.defaults.quoteDisplayMode ? state.screenSlot - 1 : 0;
-      const index = activeSettings.randomOrder
+      const baseIndex = activeSettings.randomOrder
         ? hash(`${theme.id}:${cycle + offset * 997}`) % theme.quotes.length
         : (cycle + offset) % theme.quotes.length;
+      const index = wrapIndex(baseIndex + state.manualQuoteOffset, theme.quotes.length);
       const quote = theme.quotes[index];
       const key = `${theme.id}:${index}:${quote.text}:${quote.author || ""}`;
 
@@ -399,6 +443,7 @@
 
     function signalWallSetScreenSlot(slot) {
       state.screenSlot = clamp(Number(slot) || 3, 1, 3);
+      state.manualQuoteOffset = 0;
       applyTheme();
       renderQuote();
     }
@@ -410,11 +455,31 @@
       }
       state.screenSlot = clamp(Number(slot) || state.screenSlot, 1, 3);
       state.lastKey = "";
+      state.manualQuoteOffset = 0;
       state.sequenceStartedAt = Date.now();
       applyTheme();
       seedParticles();
       renderQuote();
     }
+
+    function shiftQuote(direction) {
+      state.manualQuoteOffset += direction;
+      state.sequenceStartedAt = Date.now();
+      state.lastKey = "";
+      renderQuote();
+    }
+
+    prevQuoteBtn.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      shiftQuote(-1);
+    });
+
+    nextQuoteBtn.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      shiftQuote(1);
+    });
 
     window.signalWallSetScreenSlot = signalWallSetScreenSlot;
     window.signalWallApplyConfig = signalWallApplyConfig;
@@ -435,6 +500,10 @@
         result = Math.imul(result, 16777619);
       }
       return result >>> 0;
+    }
+
+    function wrapIndex(value, count) {
+      return ((value % count) + count) % count;
     }
 
     function escapeHtml(value) {
