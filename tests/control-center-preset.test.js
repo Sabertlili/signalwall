@@ -61,7 +61,7 @@ const result = normalize({
   ]
 });
 
-assert.equal(result.defaults.settings.quoteSeconds, 300);
+assert.equal(result.defaults.settings.quoteSeconds, 999);
 assert.equal(result.defaults.settings.textScale, 60);
 assert.equal(result.defaults.settings.particleAmount, 120);
 assert.equal(result.defaults.settings.transitionEffect, "fade");
@@ -94,4 +94,50 @@ const wrapped = normalize({
 });
 
 assert.equal(wrapped.textThemes[0].quotes[0].text, "Every pixel should earn its place.");
+
+const longDuration = normalize({
+  defaults: {
+    settings: {
+      quoteSeconds: 99999
+    }
+  },
+  textThemes: [
+    {
+      id: "slow",
+      label: "Slow",
+      quotes: [{ text: "Let the line breathe." }]
+    }
+  ],
+  colorThemes: [
+    {
+      id: "signal",
+      label: "Signal"
+    }
+  ]
+});
+
+assert.equal(longDuration.defaults.settings.quoteSeconds, 3600);
+
+const frozen = normalize({
+  defaults: {
+    settings: {
+      quoteSeconds: 0
+    }
+  },
+  textThemes: [
+    {
+      id: "freeze",
+      label: "Freeze",
+      quotes: [{ text: "Hold this one." }]
+    }
+  ],
+  colorThemes: [
+    {
+      id: "signal",
+      label: "Signal"
+    }
+  ]
+});
+
+assert.equal(frozen.defaults.settings.quoteSeconds, 0);
 console.log("Control-center preset tests passed.");
