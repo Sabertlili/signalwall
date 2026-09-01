@@ -62,7 +62,7 @@ jobs:
           Compress-Archive -Path "$source/*" -DestinationPath $portable -Force
 
       - name: Generate software bill of materials
-        uses: anchore/sbom-action@v0.24.0
+        uses: anchore/sbom-action@v0.24.2
         with:
           path: ./publish/win-x64-self-contained
           format: spdx-json
